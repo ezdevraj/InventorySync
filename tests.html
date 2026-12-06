@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InventorySync — Automated Critical-Path Tests</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light p-4">
+  <div class="container" style="max-width: 800px;">
+    <h3 class="mb-3">InventorySync — Critical-Path Tests</h3>
+    <p class="text-muted">Runs all PRD demo checklist rules directly against <code>store.js</code>, <code>alerts.js</code>, and <code>inventory.js</code>.</p>
+    <ul id="testResults" class="list-group mb-3"></ul>
+    <div id="summary" class="alert fw-semibold"></div>
+    <a href="index.html" class="btn btn-primary">Back to App</a>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/inventory.js"></script>
+  <script>
+    async function runTests() {
+      const results = [];
+      function assert(name, condition) {
+        results.push({ name: name, pass: Boolean(condition) });
+      }
+
+      // Reset clean seed data
+      await resetDemoData();
+
+      // Test 1: Status badge logic (0 -> Out, <= level -> Low, > level -> OK, missing -> Not set)
+      assert("Status badge rules (Out / Low / OK / Not set)",
+        statusOf(0, 5) === "Out" &&
+        statusOf(2, 10) === "Low" &&
+        statusOf(10, 10) === "Low" &&
+        statusOf(12, 8) === "OK" &&
+        statusOf(18, null) === "Not set"
+      );
+
+      // Test 2: Checkout Journey 1 (Baner Manager sells Butter x2, Rice x1)
+      setSession({ role: "manager", storeId: "BANR" });
+      const sale1 = checkout("BANR", [
+        { sku: "DAI-BUT-500", qty: 2 },
+        { sku: "GRN-BAS-5K", qty: 1 }
+      ]);
+      const st1 = loadState();
+      assert("Checkout reduces stock accurately (Butter 40->38, Rice 3->2)",
+        sale1.ok && st1.stock.BANR["DAI-BUT-500"] === 38 && st1.stock.BANR["GRN-BAS-5K"] === 2
+      );
+
+      // Test 3: Oversell rejected (all-or-nothing) — Rice has 2 left, asking for 4 fails and Butter stays 38
+      const saleFail = checkout("BANR", [
+        { sku: "DAI-BUT-500", qty: 1 },
+        { sku: "GRN-BAS-5K", qty: 4 }
+      ]);
+      const st2 = loadState();
+      assert("Oversell rejected all-or-nothing (stock never negative)",
+        !saleFail.ok && st2.stock.BANR["DAI-BUT-500"] === 38 && st2.stock.BANR["GRN-BAS-5K"] === 2
+      );
+
+      // Test 4: Exact-stock checkout succeeds (Rice 2 -> 0) and next sale of 1 is refused
+      const exactSale = checkout("BANR", [{ sku: "GRN-BAS-5K", qty: 2 }]);
+      const afterZeroSale = checkout("BANR", [{ sku: "GRN-BAS-5K", qty: 1 }]);
+      assert("Exact-stock checkout drops to 0 and subsequent sale is refused",
+        exactSale.ok && !afterZeroSale.ok && loadState().stock.BANR["GRN-BAS-5K"] === 0
+      );
+
+      // Test 5: Store Manager blocked from Buyer actions (approve transfer, edit levels, add product)
+      setSession({ role: "manager", storeId: "KOTH" });
+      const req = requestTransfer("DAI-BUT-500", "BANR", "KOTH", 20);
+      const mgrApprove = decideTransfer(req.transfer.id, true);
+      const mgrLevel = updateReorderLevels("DAI-BUT-500", { KOTH: 5, BANR: 5, HADP: 5 });
+      const mgrAdd = addProduct("TST-01", "Test Item", "General", "pack", {});
+      assert("Role checks block Store Manager from Buyer actions",
+        req.ok && !mgrApprove.ok && !mgrLevel.ok && !mgrAdd.ok
+      );
+
+      // Test 6: Buyer approves transfer (Baner 38->18, Kothrud 2->22, chain total unchanged)
+      const totalBefore = getTotalStockForSku("DAI-BUT-500", loadState().stores, loadState().stock);
+      setSession({ role: "buyer", storeId: "KOTH" });
+      const buyerApprove = decideTransfer(req.transfer.id, true);
+      const st3 = loadState();
+      const totalAfter = getTotalStockForSku("DAI-BUT-500", st3.stores, st3.stock);
+      assert("Buyer approves transfer (Baner 38->18, Kothrud 2->22, total unchanged)",
+        buyerApprove.ok && st3.stock.BANR["DAI-BUT-500"] === 18 && st3.stock.KOTH["DAI-BUT-500"] === 22 && totalBefore === totalAfter
+      );
+
+      // Test 7: Activity log rebuild matches is_stock
+      const audit = verifyLogMatchesStock();
+      assert("Stock rebuilt from Activity Log equals is_stock", audit.ok);
+
+      // Render results
+      const ul = document.getElementById("testResults");
+      let passed = 0;
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r.pass) passed++;
+        const li = document.createElement("li");
+        li.className = "list-group-item d-flex justify-content-between align-items-center";
+        li.innerHTML = '<span>' + r.name + '</span><span class="badge ' + (r.pass ? 'bg-success' : 'bg-danger') + '">' + (r.pass ? 'PASS' : 'FAIL') + '</span>';
+        ul.appendChild(li);
+      }
+
+      const summary = document.getElementById("summary");
+      summary.className = "alert fw-semibold " + (passed === results.length ? "alert-success" : "alert-danger");
+      summary.textContent = passed + " / " + results.length + " critical-path checks passed.";
+    }
+
+    runTests();
+  </script>
+</body>
+</html>
