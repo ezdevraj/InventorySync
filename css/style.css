@@ -1,0 +1,164 @@
+:root {
+  --is-primary: #4338CA;
+  --is-text: #1F2937;
+  --is-muted: #6B7280;
+  --is-ok-text: #15803D;
+  --is-ok-bg: #F0FDF4;
+  --is-low-text: #92400E;
+  --is-low-bg: #FFFBEB;
+  --is-out-text: #B91C1C;
+  --is-out-bg: #FEF2F2;
+  --is-notset-text: #374151;
+  --is-notset-bg: #F3F4F6;
+}
+
+body {
+  color: var(--is-text);
+  background-color: #F8FAFC;
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+/* Primary indigo buttons and active states */
+.bg-is-primary {
+  background-color: var(--is-primary) !important;
+}
+
+.btn-is-primary {
+  background-color: var(--is-primary);
+  border-color: var(--is-primary);
+  color: #FFFFFF;
+}
+
+.btn-is-primary:hover,
+.btn-is-primary:focus {
+  background-color: #3730A3;
+  border-color: #3730A3;
+  color: #FFFFFF;
+}
+
+.nav-pills .nav-link {
+  color: var(--is-text);
+  font-weight: 500;
+}
+
+.nav-pills .nav-link.active {
+  background-color: var(--is-primary);
+  color: #FFFFFF;
+}
+
+/* Tabular numbers so stock columns line up cleanly */
+.num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* PRD accessible status badges (contrast > 4.5:1) */
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-ok {
+  color: var(--is-ok-text);
+  background-color: var(--is-ok-bg);
+  border: 1px solid #BBF7D0;
+}
+
+.status-low {
+  color: var(--is-low-text);
+  background-color: var(--is-low-bg);
+  border: 1px solid #FDE68A;
+}
+
+.status-out {
+  color: var(--is-out-text);
+  background-color: var(--is-out-bg);
+  border: 1px solid #FECACA;
+}
+
+.status-notset {
+  color: var(--is-notset-text);
+  background-color: var(--is-notset-bg);
+  border: 1px solid #D1D5DB;
+}
+
+/* KPI cards */
+.kpi-card {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  border-left: 4px solid var(--is-primary);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+.kpi-card.kpi-warning {
+  border-left-color: #D97706;
+}
+
+.kpi-card.kpi-danger {
+  border-left-color: #DC2626;
+}
+
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Touch-friendly quantity stepper buttons (at least 44x44px) */
+.qty-btn {
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.qty-input {
+  width: 68px;
+  min-height: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Low-stock alert row styling */
+.alert-item-low {
+  background-color: var(--is-low-bg);
+  border-left: 4px solid #D97706;
+}
+
+.alert-item-out {
+  background-color: var(--is-out-bg);
+  border-left: 4px solid #DC2626;
+}
+
+/* Cart error highlight */
+.cart-line-error {
+  background-color: var(--is-out-bg);
+  border: 1px solid #FECACA;
+  border-radius: 6px;
+}
+
+/* Print stylesheet for Save as PDF */
+@media print {
+  .no-print,
+  nav,
+  .nav-pills,
+  #toastContainer,
+  .btn {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF;
+  }
+  .card {
+    border: 1px solid #CCCCCC !important;
+    box-shadow: none !important;
+  }
+}

@@ -3,402 +3,409 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>InventorySync</title>
+  <title>InventorySync — Multi-Store Retail Inventory Dashboard</title>
+  <!-- Bootstrap 5 CDN (i.e. why no build tools needed) -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- Top Navbar -->
-  <nav class="navbar navbar-dark bg-dark px-3">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span class="navbar-brand mb-0 h1">InventorySync</span>
+  <!-- top navbar with role & store switcher -->
+  <nav class="navbar navbar-dark bg-is-primary shadow-sm sticky-top no-print">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+        <span>InventorySync</span>
+        <span class="badge bg-light text-dark fw-normal small d-none d-sm-inline">Pune 3-Store Demo</span>
+      </a>
 
-      <div class="d-flex gap-2">
-        <select id="roleSelect" class="form-select form-select-sm" aria-label="Select Role">
-          <option value="manager">Store Manager</option>
-          <option value="buyer">Inventory Buyer</option>
-        </select>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex align-items-center gap-1">
+          <label for="roleSelect" class="text-white small mb-0">Role:</label>
+          <select id="roleSelect" class="form-select form-select-sm" style="width: auto;">
+            <option value="manager">Store Manager</option>
+            <option value="buyer">Inventory Buyer</option>
+          </select>
+        </div>
 
-        <select id="storeSelect" class="form-select form-select-sm" aria-label="Select Store">
-          <option value="Kothrud">Kothrud</option>
-          <option value="Baner">Baner</option>
-          <option value="Hadapsar">Hadapsar</option>
-        </select>
+        <div id="storeSelectWrap" class="d-flex align-items-center gap-1">
+          <label for="storeSelect" class="text-white small mb-0">Store:</label>
+          <select id="storeSelect" class="form-select form-select-sm" style="width: auto;"></select>
+        </div>
+
+        <button id="resetDemoBtn" class="btn btn-sm btn-outline-light" title="Restore initial sample data">Reset Demo</button>
       </div>
     </div>
   </nav>
 
-  <!-- Screen Navigation Tabs -->
-  <div class="bg-white border-bottom mb-3">
-    <div class="container py-2">
-      <ul class="nav nav-pills flex-wrap gap-1" id="screenTabs">
-        <li class="nav-item"><button class="nav-link active" data-screen="s1">Dashboard</button></li>
-        <li class="nav-item"><button class="nav-link" data-screen="s2">Store Stock</button></li>
-        <li class="nav-item" id="tabCheckout"><button class="nav-link" data-screen="s3">Checkout</button></li>
-        <li class="nav-item"><button class="nav-link" data-screen="s4">Transfers</button></li>
-        <li class="nav-item" id="tabProducts" style="display:none;"><button class="nav-link" data-screen="s5">Products & Levels</button></li>
-        <li class="nav-item"><button class="nav-link" data-screen="s6">Activity Log</button></li>
-      </ul>
+  <!-- Main Container -->
+  <div class="container-fluid py-3" style="max-width: 1320px;">
+
+    <!-- Storage Blocked Warning Banner -->
+    <div id="storageErrorBanner" class="alert alert-danger d-none" role="alert">
+      Can't save data — showing sample data. Changes will be lost on refresh.
     </div>
-  </div>
 
-  <main class="container mb-5">
-
-    <!-- Status Message Box -->
-    <div id="msgBox" role="status" class="mb-3"></div>
-
-    <!-- ================= S1: DASHBOARD ================= -->
-    <section id="s1" class="screen-section">
-      <div class="row g-2 mb-4 text-center">
-        <div class="col-6 col-md-3">
-          <div class="card p-3">
-            <small class="text-muted">Low-Stock Items</small>
-            <h3 class="mb-0 text-warning">4</h3>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card p-3">
-            <small class="text-muted">Out-of-Stock</small>
-            <h3 class="mb-0 text-danger">1</h3>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card p-3">
-            <small class="text-muted">Pending Transfers</small>
-            <h3 class="mb-0">1</h3>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="card p-3">
-            <small class="text-muted">Sales Today</small>
-            <h3 class="mb-0 text-success">3</h3>
-          </div>
-        </div>
+    <!-- Active User Strip + Navigation Pills -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+      <ul class="nav nav-pills gap-1">
+        <li class="nav-item"><a class="nav-link active" href="#" data-screen="dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-screen="stock">Store Stock</a></li>
+        <li class="nav-item" id="nav-checkout"><a class="nav-link" href="#" data-screen="checkout">Checkout</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-screen="transfers">Transfers</a></li>
+        <li class="nav-item d-none" id="nav-products"><a class="nav-link" href="#" data-screen="products">Products &amp; Levels</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-screen="log">Activity Log</a></li>
+      </ul>
+      <div class="small text-muted">
+        Logged in as: <strong id="activeUserBadge" class="text-dark"></strong>
       </div>
+    </div>
 
-      <div class="row g-3">
-        <!-- Low Stock Alerts List -->
-        <div class="col-lg-5">
-          <div class="card p-3 h-100">
-            <h5>Low & Out-of-Stock Alerts</h5>
-            <ul class="list-group mt-2">
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><strong>Butter 500 g</strong> (Kothrud): 2 left</span>
-                <span class="badge badge-low">Low</span>
-              </li>
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><strong>Surf Excel 500 g</strong> (Kothrud): 0 left</span>
-                <span class="badge badge-out">Out</span>
-              </li>
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><strong>Basmati rice 5 kg</strong> (Baner): 3 left</span>
-                <span class="badge badge-low">Low</span>
-              </li>
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span><strong>Red Label Tea 250 g</strong> (Baner): 4 left</span>
-                <span class="badge badge-low">Low</span>
-              </li>
-            </ul>
+    <!-- S1: DASHBOARD-->
+    <section id="screen-dashboard" class="app-screen">
+      <!-- KPI Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card kpi-warning h-100" onclick="dashboardMatrixFilter='LOW'; renderDashboard();">
+            <div class="card-body">
+              <div class="small text-muted">Low-Stock Items</div>
+              <div class="kpi-value text-warning-emphasis" id="kpiLowStock">0</div>
+            </div>
           </div>
         </div>
-
-        <!-- Product x Store Matrix -->
-        <div class="col-lg-7">
-          <div class="card p-3 h-100">
-            <h5>All Stores Stock Matrix</h5>
-            <div class="table-responsive mt-2">
-              <table class="table table-bordered table-sm align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th scope="col">Product</th>
-                    <th scope="col" class="text-end">Kothrud</th>
-                    <th scope="col" class="text-end">Baner</th>
-                    <th scope="col" class="text-end">Hadapsar</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Butter 500 g</td>
-                    <td class="num-col table-warning">2</td>
-                    <td class="num-col">40</td>
-                    <td class="num-col">12</td>
-                  </tr>
-                  <tr>
-                    <td>Basmati rice 5 kg</td>
-                    <td class="num-col">14</td>
-                    <td class="num-col table-warning">3</td>
-                    <td class="num-col">9</td>
-                  </tr>
-                  <tr>
-                    <td>Parle-G Biscuits 100 g</td>
-                    <td class="num-col">35</td>
-                    <td class="num-col table-warning">10</td>
-                    <td class="num-col">50</td>
-                  </tr>
-                  <tr>
-                    <td>Tata Salt 1 kg</td>
-                    <td class="num-col">18</td>
-                    <td class="num-col">25</td>
-                    <td class="num-col table-warning">6</td>
-                  </tr>
-                  <tr>
-                    <td>Surf Excel 500 g</td>
-                    <td class="num-col table-danger">0</td>
-                    <td class="num-col">15</td>
-                    <td class="num-col">9</td>
-                  </tr>
-                </tbody>
-              </table>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card kpi-danger h-100" onclick="dashboardMatrixFilter='OUT'; renderDashboard();">
+            <div class="card-body">
+              <div class="small text-muted">Out-of-Stock Items</div>
+              <div class="kpi-value text-danger" id="kpiOutStock">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card h-100" onclick="switchScreen('transfers')">
+            <div class="card-body">
+              <div class="small text-muted">Pending Transfers</div>
+              <div class="kpi-value" id="kpiPendingTransfers">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card h-100" onclick="switchScreen('log')">
+            <div class="card-body">
+              <div class="small text-muted">Sales Today</div>
+              <div class="kpi-value text-success" id="kpiSalesToday">0</div>
             </div>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ================= S2: STORE STOCK ================= -->
-    <section id="s2" class="screen-section" style="display:none;">
-      <div class="card p-3">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="mb-0">Store Stock — <span class="active-store-label">Kothrud</span></h5>
-          <button class="btn btn-sm btn-outline-primary wip-btn">Export CSV</button>
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-bordered align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Category</th>
-                <th scope="col" class="text-end">Qty</th>
-                <th scope="col" class="text-end">Reorder</th>
-                <th scope="col">Status</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Butter 500 g</td>
-                <td>Dairy</td>
-                <td class="num-col">2</td>
-                <td class="num-col">10</td>
-                <td><span class="badge badge-low">Low</span></td>
-                <td><button class="btn btn-sm btn-outline-primary wip-btn">Request Transfer</button></td>
-              </tr>
-              <tr>
-                <td>Basmati rice 5 kg</td>
-                <td>Grains</td>
-                <td class="num-col">14</td>
-                <td class="num-col">5</td>
-                <td><span class="badge badge-ok">OK</span></td>
-                <td><button class="btn btn-sm btn-outline-success wip-btn">+ Receive</button></td>
-              </tr>
-              <tr>
-                <td>Surf Excel 500 g</td>
-                <td>Household</td>
-                <td class="num-col">0</td>
-                <td class="num-col">8</td>
-                <td><span class="badge badge-out">Out</span></td>
-                <td><button class="btn btn-sm btn-outline-primary wip-btn">Request Transfer</button></td>
-              </tr>
-              <tr>
-                <td>Sunflower Oil 1 L</td>
-                <td>Oils</td>
-                <td class="num-col">7</td>
-                <td class="num-col">-</td>
-                <td><span class="badge badge-notset">Not set</span></td>
-                <td><button class="btn btn-sm btn-outline-success wip-btn">+ Receive</button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= S3: CHECKOUT ================= -->
-    <section id="s3" class="screen-section" style="display:none;">
+      <!-- Alerts (Left 5 cols) + Multi-Store Matrix (Right 7 cols) -->
       <div class="row g-3">
-        <div class="col-lg-7">
-          <div class="card p-3">
-            <h5>Checkout — <span class="active-store-label">Kothrud</span></h5>
-            <div class="list-group mt-2">
-              <div class="list-group-item d-flex justify-content-between align-items-center">
-                <div><strong>Butter 500 g</strong><br><small class="text-muted">2 left in stock</small></div>
-                <button class="btn btn-sm btn-primary touch-btn wip-btn">Add</button>
+        <div class="col-12 col-lg-5">
+          <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Low-Stock Alerts</h5>
+              <span class="small text-muted">Across all 3 stores</span>
+            </div>
+            <div class="card-body">
+              <div id="storeAlertChips" class="mb-3"></div>
+              <div id="dashboardAlertList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <h5 class="mb-0">All-Store Stock Matrix</h5>
+              <div class="d-flex flex-wrap gap-2 no-print">
+                <select id="dashboardMatrixFilter" class="form-select form-select-sm" style="width: auto;" aria-label="Filter stock matrix">
+                  <option value="ALL">All Products</option>
+                  <option value="LOW">Low &amp; Out Only</option>
+                  <option value="OUT">Out of Stock Only</option>
+                </select>
+                <button class="btn btn-sm btn-outline-primary" onclick="exportStockMatrixCSV()">Export CSV</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">Print / PDF</button>
               </div>
-              <div class="list-group-item d-flex justify-content-between align-items-center">
-                <div><strong>Basmati rice 5 kg</strong><br><small class="text-muted">14 left in stock</small></div>
-                <button class="btn btn-sm btn-primary touch-btn wip-btn">Add</button>
-              </div>
-              <div class="list-group-item d-flex justify-content-between align-items-center">
-                <div><strong>Parle-G Biscuits 100 g</strong><br><small class="text-muted">35 left in stock</small></div>
-                <button class="btn btn-sm btn-primary touch-btn wip-btn">Add</button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <caption class="visually-hidden">Stock quantities by product across Kothrud, Baner, and Hadapsar stores</caption>
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col" class="num-col">Kothrud</th>
+                      <th scope="col" class="num-col">Baner</th>
+                      <th scope="col" class="num-col">Hadapsar</th>
+                      <th scope="col" class="num-col">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboardMatrixBody"></tbody>
+                </table>
               </div>
             </div>
           </div>
         </div>
-
-        <div class="col-lg-5">
-          <div class="card p-3">
-            <h5>Current Cart</h5>
-            <ul class="list-group my-2">
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span>Butter 500 g</span>
-                <strong>× 1</strong>
-              </li>
-            </ul>
-            <button class="btn btn-primary w-100 mt-2 wip-btn">Complete Sale</button>
-          </div>
-        </div>
       </div>
     </section>
-
-    <!-- ================= S4: TRANSFERS ================= -->
-    <section id="s4" class="screen-section" style="display:none;">
-      <div class="row g-3 justify-content-center">
-        <div class="col-lg-4">
-          <div class="card p-3">
-            <h5 class="text-center">Request Stock Transfer</h5>
-            <p class="text-muted small text-center">Destination: <b class="active-store-label">Kothrud</b></p>
-
-            <div class="mb-2">
-              <label class="form-label">Product</label>
-              <select class="form-select">
-                <option>Butter 500 g</option>
-                <option>Surf Excel 500 g</option>
-                <option>Basmati rice 5 kg</option>
-              </select>
-            </div>
-
-            <div class="mb-2">
-              <label class="form-label">Request From Store</label>
-              <select class="form-select">
-                <option>Baner (40 in stock)</option>
-                <option>Hadapsar (12 in stock)</option>
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Quantity</label>
-              <input type="number" class="form-control" value="20">
-            </div>
-
-            <button class="btn btn-primary w-100 wip-btn">Send Request</button>
+<!-- S2: STORE STOCK-->
+    <section id="screen-stock" class="app-screen d-none">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div id="stockStoreTabs"></div>
+          <div class="d-flex flex-wrap gap-2">
+            <input type="text" id="stockSearchInput" class="form-control form-control-sm" placeholder="Search product or SKU..." style="width: 210px;" aria-label="Search store stock">
+            <select id="stockStatusFilter" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by stock status">
+              <option value="ALL">All Statuses</option>
+              <option value="OK">OK</option>
+              <option value="Low">Low</option>
+              <option value="Out">Out</option>
+              <option value="Not set">Not set</option>
+            </select>
           </div>
         </div>
-
-        <div class="col-lg-8">
-          <div class="card p-3">
-            <h5>Transfer Requests</h5>
-            <ul class="list-group mt-2">
-              <li class="list-group-item d-flex justify-content-between align-items-center">
-                <div>
-                  <strong>20 × Butter 500 g</strong><br>
-                  <small>Baner → Kothrud</small>
-                </div>
-                <span class="badge bg-warning text-dark">Pending</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= S5: PRODUCTS & LEVELS (BUYER) ================= -->
-    <section id="s5" class="screen-section" style="display:none;">
-      <div class="row g-3">
-        <div class="col-lg-4">
-          <div class="card p-3">
-            <h5>Add New Product</h5>
-            <div class="mb-2">
-              <label class="form-label">SKU Code</label>
-              <input type="text" class="form-control" placeholder="e.g. OIL-SUN-1L">
-            </div>
-            <div class="mb-2">
-              <label class="form-label">Product Name</label>
-              <input type="text" class="form-control" placeholder="e.g. Sunflower Oil 1 L">
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Default Reorder Level</label>
-              <input type="number" class="form-control" value="10">
-            </div>
-            <button class="btn btn-primary w-100 wip-btn">Add Product</button>
-          </div>
-        </div>
-
-        <div class="col-lg-8">
-          <div class="card p-3">
-            <h5>Reorder Levels per Store</h5>
-            <table class="table table-bordered align-middle mt-2 mb-0">
+        <div class="card-body p-0">
+          <!-- Laptop & Tablet Table -->
+          <div class="table-responsive d-none d-sm-block">
+            <table class="table table-hover align-middle mb-0">
               <thead class="table-light">
                 <tr>
-                  <th>Product</th>
-                  <th>Kothrud</th>
-                  <th>Baner</th>
-                  <th>Hadapsar</th>
+                  <th scope="col">Product</th>
+                  <th scope="col" class="d-none d-lg-table-cell">Category</th>
+                  <th scope="col" class="num-col">Qty</th>
+                  <th scope="col" class="num-col">Reorder Level</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="text-end no-print">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="storeStockBody"></tbody>
+            </table>
+          </div>
+          <!-- Phone Stacked Cards (< 576px) -->
+          <div id="storeStockMobileCards" class="d-block d-sm-none p-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S3: CHECKOUT (STORE MANAGER)-->
+    <section id="screen-checkout" class="app-screen d-none">
+      <div class="row g-3">
+        <div class="col-12 col-md-7 col-lg-8">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h5 class="mb-2" id="checkoutStoreTitle">Billing Counter</h5>
+              <input type="text" id="checkoutSearchInput" class="form-control" placeholder="Search product (press Enter to add first match)..." aria-label="Search products for checkout">
+            </div>
+            <div id="checkoutProductList" style="max-height: 520px; overflow-y: auto;"></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-5 col-lg-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h5 class="mb-0">Current Cart</h5>
+            </div>
+            <div class="card-body">
+              <div id="checkoutErrorBox" class="alert alert-danger py-2 small d-none" role="alert"></div>
+              <div id="lastSaleSummary" class="alert alert-success py-2 small d-none" role="status"></div>
+              <div id="checkoutCartList"></div>
+              <button id="completeSaleBtn" class="btn btn-is-primary w-100 mt-3 py-2 fw-semibold" disabled>Complete Sale</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S4: TRANSFERS-->
+    <section id="screen-transfers" class="app-screen d-none">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h5 class="mb-0">Request Stock Transfer</h5>
+            </div>
+            <div class="card-body">
+              <form id="transferForm">
+                <div class="mb-3">
+                  <label for="transferProduct" class="form-label">Product</label>
+                  <select id="transferProduct" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                  <label for="transferFrom" class="form-label">From Store (has extra)</label>
+                  <select id="transferFrom" class="form-select" required></select>
+                  <div id="transferAvailableHelper" class="form-text"></div>
+                </div>
+                <div class="mb-3">
+                  <label for="transferTo" class="form-label">To Store (needs stock)</label>
+                  <select id="transferTo" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                  <label for="transferQty" class="form-label">Quantity</label>
+                  <input type="number" id="transferQty" class="form-control" min="1" required placeholder="e.g. 20">
+                </div>
+                <div id="transferFormError" class="text-danger small mb-2"></div>
+                <button type="submit" class="btn btn-is-primary w-100">Send Transfer Request</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Transfer Requests</h5>
+              <span class="small text-muted">Buyer approves/rejects Pending requests</span>
+            </div>
+            <div class="card-body" id="transfersList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S5: PRODUCTS & REORDER LEVELS (BUYER)-->
+    <section id="screen-products" class="app-screen d-none">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h5 class="mb-0">Add New Product</h5>
+            </div>
+            <div class="card-body">
+              <form id="addProductForm">
+                <div class="mb-2">
+                  <label for="newProdSku" class="form-label">SKU Code</label>
+                  <input type="text" id="newProdSku" class="form-control" placeholder="e.g. BEV-JUC-1L" required>
+                </div>
+                <div class="mb-2">
+                  <label for="newProdName" class="form-label">Product Name</label>
+                  <input type="text" id="newProdName" class="form-control" placeholder="e.g. Mango Juice 1 L" required>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label for="newProdCat" class="form-label">Category</label>
+                    <input type="text" id="newProdCat" class="form-control" placeholder="Beverages" required>
+                  </div>
+                  <div class="col-6">
+                    <label for="newProdUnit" class="form-label">Unit</label>
+                    <input type="text" id="newProdUnit" class="form-control" placeholder="pack" required>
+                  </div>
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-4">
+                    <label for="newProdLvlKoth" class="form-label small">Kothrud Lvl</label>
+                    <input type="number" id="newProdLvlKoth" class="form-control form-control-sm" min="0" placeholder="5">
+                  </div>
+                  <div class="col-4">
+                    <label for="newProdLvlBanr" class="form-label small">Baner Lvl</label>
+                    <input type="number" id="newProdLvlBanr" class="form-control form-control-sm" min="0" placeholder="5">
+                  </div>
+                  <div class="col-4">
+                    <label for="newProdLvlHadp" class="form-label small">Hadapsar Lvl</label>
+                    <input type="number" id="newProdLvlHadp" class="form-control form-control-sm" min="0" placeholder="5">
+                  </div>
+                </div>
+                <div id="addProductError" class="text-danger small mb-2"></div>
+                <button type="submit" class="btn btn-is-primary w-100">Add Product</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h5 class="mb-0">Edit Reorder Levels per Store</h5>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col" style="width: 110px;">Kothrud</th>
+                      <th scope="col" style="width: 110px;">Baner</th>
+                      <th scope="col" style="width: 110px;">Hadapsar</th>
+                      <th scope="col" class="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="productsLevelsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S6: ACTIVITY LOG -->
+    <section id="screen-log" class="app-screen d-none">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <h5 class="mb-0">Activity Log</h5>
+            <span id="logAuditStatus" class="badge"></span>
+          </div>
+          <select id="logStoreFilter" class="form-select form-select-sm" style="width: auto;" aria-label="Filter log by store">
+            <option value="ALL">All Stores</option>
+            <option value="KOTH">Kothrud</option>
+            <option value="BANR">Baner</option>
+            <option value="HADP">Hadapsar</option>
+          </select>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light">
                 <tr>
-                  <td>Butter 500 g</td>
-                  <td>10</td>
-                  <td>10</td>
-                  <td>8</td>
+                  <th scope="col">Time</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Store</th>
+                  <th scope="col">Product</th>
+                  <th scope="col" class="num-col">Change</th>
+                  <th scope="col">Role</th>
                 </tr>
-                <tr>
-                  <td>Basmati rice 5 kg</td>
-                  <td>5</td>
-                  <td>5</td>
-                  <td>5</td>
-                </tr>
-              </tbody>
+              </thead>
+              <tbody id="activityLogBody"></tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
+  </div>
 
-    <!-- ================= S6: ACTIVITY LOG ================= -->
-    <section id="s6" class="screen-section" style="display:none;">
-      <div class="card p-3">
-        <h5>Activity Log (Sample Movements)</h5>
-        <div class="table-responsive mt-2">
-          <table class="table table-sm table-bordered mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Time</th>
-                <th>Store</th>
-                <th>Product</th>
-                <th>Type</th>
-                <th class="text-end">Change</th>
-                <th>Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>10:15 AM</td>
-                <td>Baner</td>
-                <td>Butter 500 g</td>
-                <td>sale</td>
-                <td class="num-col">-2</td>
-                <td>manager</td>
-              </tr>
-              <tr>
-                <td>09:00 AM</td>
-                <td>Kothrud</td>
-                <td>Butter 500 g</td>
-                <td>opening</td>
-                <td class="num-col">+2</td>
-                <td>system</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+  <!-- receive stock modal -->
+  <div class="modal fade" id="receiveModal" tabindex="-1" aria-labelledby="receiveModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content">
+        <form id="receiveForm">
+          <div class="modal-header">
+            <h6 class="modal-title" id="receiveModalLabel">Receive Stock</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="receiveStoreId">
+            <input type="hidden" id="receiveSku">
+            <div id="receiveStoreInfo" class="small text-muted mb-2"></div>
+            <label for="receiveQtyInput" class="form-label">Quantity Received</label>
+            <input type="number" id="receiveQtyInput" class="form-control" min="1" required placeholder="e.g. 24">
+            <div id="receiveError" class="text-danger small mt-1"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-sm btn-is-primary">Save Receipt</button>
+          </div>
+        </form>
       </div>
-    </section>
+    </div>
+  </div>
 
-  </main>
+  <!-- toast notification container -->
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
