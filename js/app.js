@@ -1,5 +1,5 @@
 // js/app.js - Controls UI rendering, navigation, filters, CSV export, and events for S1-S6
-
+// this is to check the change
 // Simple UI-only variables (kept in memory, not stored)
 let activeScreen = "dashboard";
 let selectedStockStore = "KOTH";
